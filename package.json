@@ -1,0 +1,15 @@
+{
+  "name": "prompt-gallery",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node build.js --check",
+    "build": "node build.js",
+    "preview": "node build.js --drafts --serve",
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "marked": "^18.4.4",
+    "sharp": "^0.35.6"
+  }
+}

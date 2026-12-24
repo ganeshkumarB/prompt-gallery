@@ -1,0 +1,7 @@
+{
+  "slug": "write-an-empty-state",
+  "tested": "2026-12-24",
+  "model": "claude-sonnet-5-6",
+  "prompt": "Write the empty state for the saved reports list in an analytics tool for small shops. The person has not saved any reports yet.\n\nGive a headline under 6 words, one helpful sentence, and a button label that says exactly what happens. No jokes.",
+  "result": "**Headline:** No saved reports yet\n\n**Sentence:** Save a report to find it here and reopen it without setting up your filters and date range again.\n\n**Button:** Create a new report"
+}

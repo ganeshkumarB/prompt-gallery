@@ -7,6 +7,30 @@ const BLANK = /\[([a-z][a-z0-9 -]*)\]/g;
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const count = n => n === 1 ? '1 blank' : n + ' blanks';
 
+/* theme: follows the device until someone picks one */
+const root = document.documentElement, tb = $('[data-theme-toggle]'), mq = matchMedia('(prefers-color-scheme:dark)');
+const theme = t => { root.dataset.theme = t; tb.setAttribute('aria-label', t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'); };
+const picked = () => { try { return localStorage.getItem('pg-theme'); } catch { return ''; } };
+theme(root.dataset.theme);
+tb.addEventListener('click', () => { const t = root.dataset.theme === 'dark' ? 'light' : 'dark'; theme(t); try { localStorage.setItem('pg-theme', t); } catch {} });
+mq.addEventListener('change', () => { if (!picked()) theme(mq.matches ? 'dark' : 'light'); });
+
+/* Menu: the column as a sheet on narrow screens */
+const mb = $('[data-menu]'), side = $('#side'), narrow = matchMedia('(max-width:1023px)');
+const menu = (on, back) => { root.classList.toggle('menu-on', on); mb.setAttribute('aria-expanded', on); $('span', mb).textContent = on ? 'Close' : 'Menu'; $('.shell__main').inert = on; if (on) ($('[aria-current]', side) || $('a', side)).focus(); else if (back) mb.focus(); };
+mb.addEventListener('click', () => menu(mb.getAttribute('aria-expanded') !== 'true', true));
+$('[data-scrim]').addEventListener('click', () => menu(false, true));
+narrow.addEventListener('change', () => { if (!narrow.matches) menu(false); });
+
+/* search: in the bar on wide screens, over the bar behind its icon on the rest */
+const q = $('#q'), fo = $('[data-find]'), bar = $('.nav');
+const find = on => { bar.classList.toggle('finding', on); if (on) { menu(false); q.focus(); q.select(); } else if (fo.offsetParent) fo.focus(); };
+fo.addEventListener('click', () => find(true)); $('[data-find-close]').addEventListener('click', () => find(false));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (root.classList.contains('menu-on')) menu(false, true); else if (bar.classList.contains('finding') && !q.value) find(false); }
+  if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); find(true); }
+});
+
 /* analytics: anonymous counts only, never what someone types into a blank */
 const track = (path, title) => { try { window.goatcounter?.count?.({ path, title, event: true }); } catch {} };
 const say = t => { const l = $('#live'); l.textContent = ''; setTimeout(() => l.textContent = t, 30); };
@@ -31,7 +55,7 @@ const blanks = t => new Set([...t.matchAll(BLANK)].map(m => m[1])).size;
 const KEY = 'prompt-gallery-saved';
 const read = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return new Set(Array.isArray(a) ? a : []); } catch { return new Set(); } };
 let saved = read();
-const paint = () => { $$('[data-save]').forEach(b => b.setAttribute('aria-pressed', saved.has(b.dataset.save))); const n = $('#savedN'); if (n) n.textContent = saved.size || ''; };
+const paint = () => { $$('[data-save]').forEach(b => b.setAttribute('aria-pressed', saved.has(b.dataset.save))); $$('[data-saved-n]').forEach(n => n.textContent = saved.size || ''); };
 function toggle(slug) {
   saved = read(); saved.has(slug) ? saved.delete(slug) : saved.add(slug);
   try { localStorage.setItem(KEY, JSON.stringify([...saved])); } catch { note('This browser is blocking storage, so it can’t save prompts.'); saved = read(); paint(); return; }
@@ -52,7 +76,7 @@ $$('main img').forEach(i => { i.addEventListener('error', () => i.getAttribute('
 let draw;
 if ($('#grid')) {
   const cards = $$('#grid .card').map(el => ({ el, slug: el.dataset.slug, cat: el.dataset.cat, tool: el.dataset.tool, hay: [DATA[el.dataset.slug].title, el.dataset.cat, el.dataset.tool, DATA[el.dataset.slug].prompt].join(' ').toLowerCase() }));
-  const q = $('#q'), tool = $('#tool'), none = $('#none'), st = {};
+  const tool = $('#tool'), none = $('#none'), st = {};
   const load = () => { const p = new URLSearchParams(location.search); st.q = p.get('q') || ''; st.cat = p.get('category') || ''; st.tool = p.get('tool') || ''; st.saved = p.has('saved');
     if (!$$('[data-cat]').some(b => b.tagName === 'BUTTON' && b.dataset.cat === st.cat)) st.cat = '';
     q.value = st.q; if (tool) { tool.value = st.tool; if (tool.selectedIndex < 0) { tool.value = ''; st.tool = ''; } } else st.tool = ''; };
@@ -61,7 +85,9 @@ if ($('#grid')) {
   draw = () => {
     const words = st.q.toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
     for (const c of cards) { const on = (!st.cat || c.cat === st.cat) && (!st.tool || c.tool === st.tool) && (!st.saved || saved.has(c.slug)) && words.every(w => c.hay.includes(w)); c.el.hidden = !on; n += on; }
-    $$('#cats button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === st.cat)); $('#savedBtn').setAttribute('aria-pressed', st.saved);
+    $$('#cats button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === st.cat));
+    $$('[data-view]').forEach(a => (a.dataset.view === 'saved') === st.saved ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    $('#blank').textContent = st.saved ? 'Saved' : 'All'; $('#h1').textContent = st.saved ? 'Saved prompts' : 'All prompts';
     none.hidden = !!n;
     if (!n) {
       const mine = st.saved && !cards.some(c => saved.has(c.slug)), narrowed = st.cat || st.tool || st.saved;
@@ -77,11 +103,15 @@ if ($('#grid')) {
   };
   const go = () => { store(); if (document.startViewTransition && !calm.matches) { const v = document.startViewTransition(draw); v.ready.catch(() => {}); v.finished.catch(() => {}); setTimeout(draw, 200); } else draw(); };
   q.addEventListener('input', () => { st.q = q.value.trim(); store(); draw(); });
-  q.addEventListener('keydown', e => { if (e.key === 'Escape') { q.value = st.q = ''; store(); draw(); } if (e.key === 'Enter') q.blur(); });
+  q.addEventListener('keydown', e => { if (e.key === 'Escape') { q.value = st.q = ''; store(); draw(); } });
+  q.form.addEventListener('submit', e => { e.preventDefault(); q.blur(); });
   tool?.addEventListener('change', () => { st.tool = tool.value; go(); });
-  document.addEventListener('keydown', e => { if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); q.focus(); q.select(); } });
   $('#cats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.cat = b.dataset.cat; go(); } });
-  $('#savedBtn').addEventListener('click', () => { st.saved = !st.saved; go(); });
+  $$('[data-view]').forEach(a => a.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault();
+    st.saved = a.dataset.view === 'saved'; st.cat = st.tool = st.q = q.value = ''; if (tool) tool.value = ''; if (narrow.matches) menu(false, true); scrollTo(0, 0); go(); }));
+  $('[data-any]').addEventListener('click', () => { const c = cards[Math.floor(Math.random() * cards.length)]; location.href = $('a', c.el).href; });
+  const key = $('[data-hero-copy]'); key.addEventListener('click', async () => { const p = DATA[key.dataset.heroCopy], n = blanks(p.prompt);
+    if (await put(p.prompt)) { note(`Copied “${p.title}”.` + (n ? ` It has ${count(n)} to fill in.` : '')); track('copy/' + key.dataset.heroCopy, 'Copied: ' + p.title); } else note('Copy didn’t work. Open the prompt and select its text.'); });
   none.addEventListener('click', e => { if ('reset' in e.target.dataset) { Object.assign(st, { q: '', cat: '', tool: '', saved: false }); q.value = ''; if (tool) tool.value = ''; store(); draw(); q.focus(); } });
   addEventListener('pageshow', () => { saved = read(); paint(); load(); draw(); });
   load(); draw();
@@ -90,7 +120,7 @@ if ($('#grid')) {
 /* cards everywhere */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.save) { toggle(b.dataset.save); if (draw && $('#savedBtn').getAttribute('aria-pressed') === 'true') { draw(); if (!b.offsetParent) $('#savedBtn').focus(); } }
+  if (b.dataset.save) { toggle(b.dataset.save); if (draw && /[?&]saved=1/.test(location.search)) { draw(); if (!b.offsetParent) ($$('#grid .card:not([hidden]) a')[0] || $('#none button')).focus(); } }
   if (b.dataset.copy) { const p = DATA[b.dataset.copy], n = blanks(p.prompt); if (await copy(b, p.prompt, 'Copied', n && `Copied. It has ${count(n)} to fill in.`)) track('copy/' + b.dataset.copy, 'Copied: ' + p.title); }
 });
 
@@ -111,11 +141,11 @@ if (main) {
   });
   $('#share').addEventListener('click', e => copy(e.currentTarget, $('link[rel=canonical]').href, 'Link copied'));
   // keep the panel beside a long result, without hiding its Copy button on short screens
-  const panel = $('.in'), stick = () => panel.style.setProperty('--stick', Math.min(96, innerHeight - panel.offsetHeight - 24) + 'px');
+  const panel = $('.in'), stick = () => panel.style.setProperty('--stick', Math.min(84, innerHeight - panel.offsetHeight - 24) + 'px');
   new ResizeObserver(stick).observe(panel); addEventListener('resize', stick);
   const res = $('#res'), more = $('#more');
-  if (res && matchMedia('(max-width:960px)').matches && res.scrollHeight > 560) { res.classList.add('cut'); more.hidden = false;
-    more.onclick = () => { const cut = res.classList.toggle('cut'); more.setAttribute('aria-expanded', !cut); more.textContent = cut ? 'Show the full result' : 'Show less'; if (cut) $('.out').scrollIntoView({ block: 'start' }); }; }
+  if (res && matchMedia('(max-width:1023px)').matches && res.scrollHeight > 560) { res.classList.add('cut'); more.hidden = false;
+    more.onclick = () => { const cut = res.classList.toggle('cut'); more.setAttribute('aria-expanded', !cut); more.textContent = cut ? 'Show the full result' : 'Show less'; if (cut) $('.res-col').scrollIntoView({ block: 'start' }); }; }
 }
 paint();
 })();

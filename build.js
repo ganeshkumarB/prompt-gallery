@@ -45,6 +45,15 @@ const hash = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 8);
 const ICON = {
   copy: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9.5" height="9.5" rx="2"/><path d="M13 7V5.5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2V11a2 2 0 0 0 2 2H7"/></svg>',
   save: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 3.5h9v13L10 13l-4.5 3.5z"/></svg>',
+  search: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13 13 4 4"/></svg>',
+  grid: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5h13v9H9.8L6.5 16.5v-3h-3z"/><path d="M7 8h6M7 10.5h3.5"/></svg>',
+  sun: '<svg class="sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/></svg>',
+  moon: '<svg class="moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.5A7 7 0 0 1 7.5 3.5a7 7 0 1 0 9 9Z"/></svg>',
+  menu: '<svg class="open" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6h13M3.5 10h13M3.5 14h13"/></svg>',
+  shut: '<svg class="shut" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>',
+  back: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>',
+  up: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.5v-13M4.5 9 10 3.5 15.5 9"/></svg>',
+  code: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 6-4 4 4 4M13 6l4 4-4 4"/></svg>',
   link: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5a3 3 0 0 0 4.3 0l2.8-2.8a3 3 0 0 0-4.3-4.3l-1 1M11.5 8.5a3 3 0 0 0-4.3 0l-2.8 2.8a3 3 0 0 0 4.3 4.3l1-1"/></svg>',
 };
 
@@ -52,13 +61,14 @@ const ICON = {
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
 fs.cpSync(path.join(ROOT, 'src/fonts'), path.join(OUT, 'assets/fonts'), { recursive: true });
+fs.cpSync(path.join(ROOT, 'src/clay'), path.join(OUT, 'assets/clay'), { recursive: true });
 const css = fs.readFileSync(path.join(ROOT, 'src/style.css'), 'utf8'), js = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
 write('assets/style.css', css); write('assets/app.js', js);
 
 const list = [...live, ...(DRAFTS ? drafts : [])].sort((a, b) => (b.tested || '').localeCompare(a.tested || '') || a.title.localeCompare(b.title));
 
 for (const p of list) {
-  p.mat = CATEGORIES[p.category]; p.blankNames = blanksIn(p.prompt);
+  p.blankNames = blanksIn(p.prompt);
   if (!p.result) continue;
   const src = path.join(SRC, 'images', p.result);
   const meta = await sharp(src).rotate().toBuffer({ resolveWithObject: true }).then(r => r.info);
@@ -82,7 +92,7 @@ const plain = s => s.replace(/^\|.*\|[ \t]*\n\|[\s|:-]+\|[ \t]*$/gm, '').replace
   .replace(/^```.*$/gm, '').replace(/^\s*(#+|>)\s*/gm, '').replace(/[*`]/g, '').replace(/\s*\n\s*/g, '\n').trim().replace(/^([\s\S]{700})[\s\S]*$/, '$1');
 const rect = (w, h, fill, r = 20) => Buffer.from(`<svg width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="${r}" fill="${fill}"/></svg>`);
 for (const p of list) {
-  const ink = ['UI ideas', 'Case studies'].includes(p.category) ? '#ffffff' : '#16181d';
+  const ink = '#111318';
   const layers = [{ input: await label(p.title, 58, 440, ink), left: 64, top: 64 }, { input: await label(site.name, 26, 440, ink), left: 64, top: 536 }];
   if (p.result) {
     const im = await sharp(path.join(SRC, 'images', p.result)).rotate().resize(560, 502, { fit: 'inside' }).png().toBuffer({ resolveWithObject: true });
@@ -93,34 +103,52 @@ for (const p of list) {
     const t = await sharp(await label(words, 28, 480, '#16181d', 'Funnel Sans', 'FunnelSans-Regular.ttf')).toBuffer({ resolveWithObject: true });
     layers.push({ input: await sharp(t.data).extract({ left: 0, top: 0, width: t.info.width, height: Math.min(t.info.height, 526) }).toBuffer(), left: 616, top: 104 });
   }
-  await card(`og/${p.slug}.png`, p.mat, layers);
+  await card(`og/${p.slug}.png`, '#ebe7fd', layers);
 }
-await card('og/home.png', '#ffffff', [
-  { input: await label('See what the prompt made before you copy it.', 84, 1040, '#16181d'), left: 64, top: 72 },
-  { input: await label(site.name, 30, 500, '#16181d'), left: 64, top: 400 },
-  ...Object.values(CATEGORIES).map((c, i) => ({ input: rect(140, 96, c, 14), left: 64 + i * 154, top: 470 })),
+await card('og/home.png', '#ebe7fd', [
+  { input: await label('See what the prompt made before you copy it.', 84, 1040, '#111318'), left: 64, top: 72 },
+  { input: await label(site.name, 30, 500, '#111318'), left: 64, top: 530 },
 ]);
 
 /* ---------- pages ---------- */
 const analytics = site.goatcounter && !DRAFTS ? `<script data-goatcounter="https://${esc(site.goatcounter)}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>` : '';
 if (!site.goatcounter) console.log('Note: analytics is off. Put your GoatCounter code in site.json to turn it on.');
-const matOf = p => `style="--mat:${p.mat}"`;
+const cats = CATEGORIES.filter(c => list.some(p => p.category === c));
 
-const page = ({ base, title, desc, canon, og, body, robots, header = '' }) => `<!doctype html>
+/* The frame of every page: the bar, then one column with every prompt in it. Open groups and the column's scroll are kept while you move about. */
+const KEEP = `(function(){var s=document.getElementById("side"),d=[].slice.call(s.querySelectorAll("details")),K="pg-side",v={};try{v=JSON.parse(sessionStorage.getItem(K)||"{}")}catch(e){}d.forEach(function(x,i){if((v.c||[]).indexOf(i)>-1&&!x.querySelector("[aria-current]"))x.open=false});if(innerWidth>=1024)s.scrollTop=v.y||0;addEventListener("pagehide",function(){var c=[];d.forEach(function(x,i){if(!x.open)c.push(i)});try{sessionStorage.setItem(K,JSON.stringify({c:c,y:innerWidth>=1024?s.scrollTop:v.y||0}))}catch(e){}})})();`;
+const THEME = `(function(){var r=document.documentElement,t="";try{t=localStorage.getItem("pg-theme")}catch(e){}r.dataset.theme=t==="light"||t==="dark"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"})();`;
+const frame = (base, here) => {
+  const cur = on => on ? ' aria-current="page"' : '';
+  const row = p => `<li><a href="${base}p/${p.slug}/"${cur(here === p.slug)}><span>${esc(p.title)}</span></a></li>`;
+  return `<header class="nav"><a class="brand" href="${base}"><img src="${base}assets/clay/world.webp" width="128" height="124" alt=""><span>${esc(site.name)}</span></a>
+<nav class="tb" aria-label="Site"><ul><li><a href="${base}" data-view=""${cur(here === 'home')}>${ICON.grid}Prompts</a></li><li><a href="${base}?saved=1" data-view="saved">${ICON.save}Saved<span class="n" data-saved-n></span></a></li></ul></nav>
+<form class="find" role="search" action="${base}"><label class="sr" for="q">Search prompts</label>${ICON.search}<input id="q" name="q" type="search" placeholder="Search prompts" autocomplete="off" enterkeyhint="search"><kbd aria-hidden="true">/</kbd><button type="button" aria-label="Close search" data-find-close>${ICON.shut.replace(' class="shut"', '')}</button></form>
+<button class="ib find-open" type="button" aria-label="Search prompts" data-find>${ICON.search}</button>
+<div class="tools"><button class="ib" type="button" aria-label="Switch to dark theme" title="Theme" data-theme-toggle>${ICON.sun}${ICON.moon}</button><a class="ib wide" href="https://github.com/ganeshkumarB/prompt-gallery" rel="noopener" aria-label="Source on GitHub" title="Source on GitHub">${ICON.code}</a>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side" data-menu>${ICON.menu}${ICON.shut}<span>Menu</span></button></div></header>
+<div class="shell"><div class="scrim" data-scrim></div><aside class="side" id="side" aria-label="Prompts"><nav aria-label="All prompts"><ul class="first"><li><a href="${base}" data-view=""${cur(here === 'home')}><span>All prompts</span><span class="n">${list.length}</span></a></li><li><a href="${base}?saved=1" data-view="saved"><span>Saved</span><span class="n" data-saved-n></span></a></li></ul>
+${cats.map(c => { const of = list.filter(p => p.category === c); return `<details open><summary>${esc(c)}<span class="n">${of.length}</span></summary><ul>${of.map(row).join('')}</ul></details>`; }).join('\n')}</nav>
+<div class="kit"><b>Real results</b><p>Every prompt here was run first. You see what it gave.</p><a href="https://gallery.ganeshuxcraft.in/">Need the UI too? UI Gallery</a></div>
+<div class="out"><a href="https://ganeshuxcraft.in/">${ICON.back}<span>Portfolio</span></a><a class="narrow" href="https://github.com/ganeshkumarB/prompt-gallery" rel="noopener">Source</a></div></aside><script>${KEEP}</script>
+<div class="shell__main">`;
+};
+
+const page = ({ base, title, desc, canon, og, body, robots, here = '' }) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
 ${DRAFTS || robots ? '<meta name="robots" content="noindex">' : ''}${canon ? `<link rel="canonical" href="${canon}">
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canon}">
 <meta property="og:image" content="${URL_}/${og}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
-<link rel="preload" href="${base}assets/fonts/funnel-display-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>${THEME}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
+<link rel="preload" href="${base}assets/fonts/space-grotesk-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${base}assets/style.css?${hash(css)}"></head>
 <body data-base="${base}"><a class="skip" href="#main">Skip to content</a>
-<header class="top"><div class="wrap"><a class="logo" href="${base}">${esc(site.name)}</a>
-<!-- Tool switcher goes here (planned, not built yet). -->
-${header}</div></header>
-${body}
-<footer><div class="wrap">Made by <a href="https://ganeshuxcraft.in">Ganesh</a></div></footer>
+${frame(base, here)}${body}
+<footer class="foot">Made by <a href="https://ganeshuxcraft.in/">Ganesh</a>. Each prompt’s page says which tool and model gave its result.</footer></div></div>
 <div id="live" class="sr" role="status"></div><div id="note" aria-hidden="true"></div>
 <script src="${base}assets/app.js?${hash(js)}" defer></script>${analytics}</body></html>`;
 
@@ -131,42 +159,43 @@ const saveBtn = p => `<button class="save" type="button" data-save="${p.slug}" a
 
 function tile(p, base, i = 9, h = 'h2') {
   const inside = p.draft ? `<div class="sheet empty">${DRAFT}</div>` : p.result
-    ? `<div class="shot${p.h / p.w > 1.05 ? ' tall' : ''}">${img(p, base, '(max-width:760px) 84vw, (max-width:1100px) 42vw, 380px', i < 3)}</div>`
+    ? `<div class="shot${p.h / p.w > 1.05 ? ' tall' : ''}">${img(p, base, '(max-width:700px) 88vw, 340px', i < 3)}</div>`
     : `<div class="sheet text" aria-hidden="true"><div class="res">${md.parse(excerpt(p.resultText)).replace(/ tabindex="0" role="region" aria-label="[^"]*"/g, '')}</div></div>`;
-  return `<article class="card" data-slug="${p.slug}" data-cat="${esc(p.category)}" data-tool="${esc(p.tool)}" ${matOf(p)}><div class="mat">${inside}</div>
+  return `<article class="card" data-slug="${p.slug}" data-cat="${esc(p.category)}" data-tool="${esc(p.tool)}"><div class="mat">${inside}</div>
 <div class="row"><div><${h}><a href="${base}p/${p.slug}/">${esc(p.title)}</a></${h}><p class="meta"><span>${esc(p.category)}</span>${p.tool ? `<span>${esc(p.tool)}</span>` : ''}</p></div>
 <button class="copy" type="button" data-copy="${p.slug}" aria-label="Copy prompt: ${esc(p.title)}">${ICON.copy}<span>Copy</span></button>${saveBtn(p)}</div></article>`;
 }
 const data = ps => `<script type="application/json" id="data">${JSON.stringify(Object.fromEntries(ps.map(p => [p.slug, { title: p.title, prompt: p.prompt }]))).replace(/</g, '\\u003c')}</script>`;
 
-const cats = Object.keys(CATEGORIES).filter(c => list.some(p => p.category === c));
 const tools = [...new Set(list.map(p => p.tool).filter(Boolean))].sort();
+const first = list.find(p => !p.draft) || list[0], n = list.length;
 write('index.html', page({
-  base: './', title: `${site.name}: AI prompts for designers, with real results`, desc: site.description, canon: URL_ + '/', og: 'og/home.png',
-  header: list.length ? `<label class="search"><span class="sr">Search prompts</span><input id="q" type="search" placeholder="Search prompts" autocomplete="off" enterkeyhint="search"><kbd aria-hidden="true">/</kbd></label>
-<button id="savedBtn" class="saved" type="button" aria-pressed="false">${ICON.save}Saved <span id="savedN"></span></button>` : '',
-  body: `<main id="main" class="wrap"><h1 class="hero">See what the prompt made before you copy it.</h1><p class="lede">${esc(site.description)}</p>
-${list.length ? `<div class="bar"><div id="cats" role="group" aria-label="Category"><button type="button" data-cat="" aria-pressed="true">All</button>${cats.map(c => `<button type="button" data-cat="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')}</div>
+  base: './', here: 'home', title: `${site.name}: AI prompts for designers, with real results`, desc: site.description, canon: URL_ + '/', og: 'og/home.png',
+  body: `<main id="main" class="page page--home">${n ? `<div class="hm-w"><section class="hm"><h1 class="sr" id="h1">All prompts</h1>
+<div class="hm__big"><span class="hm__ln" aria-hidden="true"><span class="hm__blank" id="blank">All</span></span><span class="hm__ln"><span aria-hidden="true">pr</span><button class="hm__send" type="button" aria-label="Open any prompt" title="Open any prompt" data-any>${ICON.up}</button><span aria-hidden="true">mpts</span></span></div>
+<button class="hm__copy" type="button" data-hero-copy="${first.slug}" aria-label="Copy the prompt: ${esc(first.title)}" title="${esc(first.title)}"><span><img src="./assets/clay/copy.webp" width="900" height="462" alt=""><b aria-hidden="true">Copy</b></span></button>
+<p class="hm__p">For UI and UX designers, each shown with the real result it gave.</p><img class="hm__sunny" src="./assets/clay/sunny.webp" width="300" height="348" alt=""></section></div>
+<div class="bar"><div id="cats" role="group" aria-label="Category"><button class="chip" type="button" data-cat="" aria-pressed="true">All<span class="n">${n}</span></button>${cats.map(c => `<button class="chip" type="button" data-cat="${esc(c)}" aria-pressed="false">${esc(c)}<span class="n">${list.filter(p => p.category === c).length}</span></button>`).join('')}</div>
 ${tools.length > 1 ? `<label class="tool"><span class="sr">AI tool</span><select id="tool"><option value="">Any AI tool</option>${tools.map(t => `<option>${esc(t)}</option>`).join('')}</select></label>` : ''}</div>
 <div class="grid" id="grid">${list.map((p, i) => tile(p, './', i)).join('\n')}</div><div id="none" class="none" hidden></div>${data(list)}`
-    : `<div class="none"><h2>The first prompts are being tested</h2><p>Each one goes up with the real result it gave. Come back soon.</p></div>`}</main>`,
+    : `<h1 class="title">All prompts</h1><div class="none"><h2>The first prompts are being tested</h2><p>Each one goes up with the real result it gave. Come back soon.</p></div>`}</main>`,
 }));
 
 for (const p of list) {
   const base = '../../', canon = `${URL_}/p/${p.slug}/`;
   const rel = list.filter(x => x !== p).map(x => ({ x, s: (x.category === p.category ? 2 : 0) + (x.tool && x.tool === p.tool ? 1 : 0) })).sort((a, b) => b.s - a.s).slice(0, 3).map(r => r.x);
   const result = p.draft ? `<div class="sheet empty">${DRAFT}</div>` : p.result
-    ? `<a class="full" href="${base}${p.sizes.at(-1).f}" aria-label="Open the full size image. ${esc(p.result_alt)}">${img(p, base, '(max-width:960px) 88vw, 720px', true)}</a>`
+    ? `<a class="full" href="${base}${p.sizes.at(-1).f}" aria-label="Open the full size image. ${esc(p.result_alt)}">${img(p, base, '(max-width:1200px) 88vw, 640px', true)}</a>`
     : `<div class="sheet"><div class="res" id="res">${md.parse(p.resultText)}</div></div><button type="button" class="more" id="more" aria-expanded="false" aria-controls="res" hidden>Show the full result</button>`;
   const marked = esc(p.prompt).replace(BLANK, (m, n) => `<mark data-b="${n}">${n}</mark>`);
   const tested = [['Tool', p.tool], ['Model', p.model], ['Date', p.tested && nice(p.tested)], ...p.blankNames.map(b => [cap(b), p.blanks[b]])].filter(x => x[1]);
   write(`p/${p.slug}/index.html`, page({
     base, title: `${p.title}: AI prompt and result`, desc: p.when, canon, og: `og/${p.slug}.png`,
-    header: `<a class="saved" href="${base}?saved=1">${ICON.save}Saved <span id="savedN"></span></a>`,
-    body: `<main id="main" class="wrap one" ${matOf(p)}><a class="back" href="${base}">All prompts</a>
-<div class="head"><div><h1>${esc(p.title)}</h1><p class="lede"><b>Use it when</b> ${esc(p.when[0].toLowerCase() + p.when.slice(1))}</p></div>
-<div class="acts">${saveBtn(p)}<button type="button" class="link" id="share">${ICON.link}<span>Copy link</span></button></div></div>
-<div class="two"><section class="out" aria-labelledby="h-res"><h2 id="h-res" class="sr">Result</h2><div class="mat">${result}</div></section>
+    here: p.slug,
+    body: `<main id="main" class="page"><header class="head"><nav class="crumbs" aria-label="Breadcrumb"><a href="${base}">Prompts</a><span aria-hidden="true">/</span><a href="${base}?category=${encodeURIComponent(p.category)}">${esc(p.category)}</a></nav>
+<div class="head__top"><h1 class="title">${esc(p.title)}</h1><div class="acts">${saveBtn(p)}<button type="button" class="link" id="share">${ICON.link}<span>Copy link</span></button></div></div>
+<p class="lede"><b>Use it when</b> ${esc(p.when[0].toLowerCase() + p.when.slice(1))}</p></header>
+<div class="two"><section class="res-col" aria-labelledby="h-res"><h2 id="h-res" class="sr">Result</h2><div class="mat">${result}</div></section>
 <section class="in" aria-labelledby="h-pr"><h2 id="h-pr">Prompt</h2><div class="prompt" id="prompt">${marked}</div>
 ${p.blankNames.length ? `<fieldset id="fields"><legend>Fill in the blanks</legend>${p.blankNames.map((b, i) => `<div class="f"><label for="b${i}">${cap(b)}</label><textarea id="b${i}" data-b="${b}" rows="1" autocomplete="off"></textarea></div>`).join('')}</fieldset>` : ''}
 <div class="copybar"><button class="main" type="button" id="copy" data-slug="${p.slug}">${ICON.copy}<span>Copy prompt</span></button><span id="left"></span></div></section>
@@ -177,8 +206,8 @@ ${rel.length ? `<section class="rel" aria-labelledby="h-rel"><h2 id="h-rel">Rela
 
 const root = new URL(URL_ + '/').pathname;
 write('404.html', page({ base: root, title: `Page not found: ${site.name}`, desc: 'This page does not exist.', robots: true,
-  body: `<main id="main" class="wrap"><div class="none"><h1>This prompt isn’t here</h1><p>The link may be old or mistyped. The prompt may also have been renamed.</p><a class="btn" href="${root}">See all prompts</a></div></main>` }));
-write('assets/icon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#2D4BC8"/><rect x="7" y="9" width="18" height="14" rx="2.5" fill="#fff"/><rect x="10" y="13" width="8" height="6" rx="1" fill="#F0C24F"/></svg>');
+  body: `<main id="main" class="page"><header class="head"><nav class="crumbs" aria-label="Breadcrumb"><a href="${root}">Prompts</a><span aria-hidden="true">/</span><span>Not found</span></nav><div class="head__top"><h1 class="title">This prompt isn’t here</h1></div></header><div class="none"><p>The link may be old or mistyped. The prompt may also have been renamed.</p><a class="btn" href="${root}">See all prompts</a></div></main>` }));
+write('assets/icon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#5B45D6"/><rect x="7" y="9" width="18" height="14" rx="2.5" fill="#fff"/><rect x="10" y="13" width="8" height="6" rx="1" fill="#FFE27A"/></svg>');
 write('robots.txt', DRAFTS ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nSitemap: ${URL_}/sitemap.xml\n`);
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[['/'], ...list.map(p => [`/p/${p.slug}/`, p.tested])].map(([u, d]) => `<url><loc>${URL_}${u}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('')}</urlset>\n`);
 console.log(`Built ${list.length} prompt pages in ${path.relative(process.cwd(), OUT) || '.'}/\n`);

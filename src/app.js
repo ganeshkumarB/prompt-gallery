@@ -143,9 +143,11 @@ if (main) {
   // keep the panel beside a long result, without hiding its Copy button on short screens
   const panel = $('.in'), stick = () => panel.style.setProperty('--stick', Math.min(84, innerHeight - panel.offsetHeight - 24) + 'px');
   new ResizeObserver(stick).observe(panel); addEventListener('resize', stick);
-  const res = $('#res'), more = $('#more');
-  if (res && matchMedia('(max-width:1023px)').matches && res.scrollHeight > 560) { res.classList.add('cut'); more.hidden = false;
-    more.onclick = () => { const cut = res.classList.toggle('cut'); more.setAttribute('aria-expanded', !cut); more.textContent = cut ? 'Show the full result' : 'Show less'; if (cut) $('.res-col').scrollIntoView({ block: 'start' }); }; }
+  const res = $('#res'), more = $('#more'), small = matchMedia('(max-width:1023px)').matches;
+  const fit = () => { if (!res || !small) return; res.classList.remove('cut'); more.hidden = res.scrollHeight <= 640; res.classList.toggle('cut', !more.hidden); more.setAttribute('aria-expanded', 'false'); more.textContent = 'Show all of it'; };
+  more?.addEventListener('click', () => { const cut = res.classList.toggle('cut'); more.setAttribute('aria-expanded', !cut); more.textContent = cut ? 'Show all of it' : 'Show less'; if (cut) $('.res-col').scrollIntoView({ block: 'start' }); });
+  $$('[data-show]').forEach(b => b.addEventListener('click', () => { const pv = b.dataset.show === 'pv'; $('#pv').hidden = !pv; $('#ans').hidden = pv; $('#said').hidden = !pv; $$('[data-show]').forEach(x => x.setAttribute('aria-pressed', x === b)); fit(); }));
+  fit();
 }
 paint();
 })();

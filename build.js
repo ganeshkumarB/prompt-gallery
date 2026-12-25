@@ -27,6 +27,7 @@ if (drafts.length) console.log('\nDrafts, not on the live site:');
 for (const p of drafts) console.log(`  · prompts/${p.file}\n      needs ${p.missing.join(', ')}`);
 console.log('');
 if (bad.length) { console.error('Nothing was built. Fix the problems above, then run it again.\n'); process.exit(1); }
+for (const f of fs.readdirSync(path.join(ROOT, 'previews'))) if (!all.some(p => p.slug + '.html' === f)) { console.error(`previews/${f} has no prompt with that name.\n`); process.exit(1); }
 if (has('--check')) process.exit(0);
 
 /* ---------- helpers ---------- */
@@ -69,6 +70,8 @@ const list = [...live, ...(DRAFTS ? drafts : [])].sort((a, b) => (b.tested || ''
 
 for (const p of list) {
   p.blankNames = blanksIn(p.prompt);
+  const pv = path.join(ROOT, 'previews', p.slug + '.html');   // the answer drawn as the thing it describes; optional
+  if (p.resultText && fs.existsSync(pv)) p.preview = fs.readFileSync(pv, 'utf8').trim();
   if (!p.result) continue;
   const src = path.join(SRC, 'images', p.result);
   const meta = await sharp(src).rotate().toBuffer({ resolveWithObject: true }).then(r => r.info);
@@ -160,7 +163,7 @@ const saveBtn = p => `<button class="save" type="button" data-save="${p.slug}" a
 function tile(p, base, i = 9, h = 'h2') {
   const inside = p.draft ? `<div class="sheet empty">${DRAFT}</div>` : p.result
     ? `<div class="shot${p.h / p.w > 1.05 ? ' tall' : ''}">${img(p, base, '(max-width:700px) 88vw, 340px', i < 3)}</div>`
-    : `<div class="sheet text" aria-hidden="true"><div class="res">${md.parse(excerpt(p.resultText)).replace(/ tabindex="0" role="region" aria-label="[^"]*"/g, '')}</div></div>`;
+    : `<div class="sheet text" aria-hidden="true">${p.preview ? `<div class="pv">${p.preview}</div>` : `<div class="res">${md.parse(excerpt(p.resultText)).replace(/ tabindex="0" role="region" aria-label="[^"]*"/g, '')}</div>`}</div>`;
   return `<article class="card" data-slug="${p.slug}" data-cat="${esc(p.category)}" data-tool="${esc(p.tool)}"><div class="mat">${inside}</div>
 <div class="row"><div><${h}><a href="${base}p/${p.slug}/">${esc(p.title)}</a></${h}><p class="meta"><span>${esc(p.category)}</span>${p.tool ? `<span>${esc(p.tool)}</span>` : ''}</p></div>
 <button class="copy" type="button" data-copy="${p.slug}" aria-label="Copy prompt: ${esc(p.title)}">${ICON.copy}<span>Copy</span></button>${saveBtn(p)}</div></article>`;
@@ -186,7 +189,7 @@ for (const p of list) {
   const rel = list.filter(x => x !== p).map(x => ({ x, s: (x.category === p.category ? 2 : 0) + (x.tool && x.tool === p.tool ? 1 : 0) })).sort((a, b) => b.s - a.s).slice(0, 3).map(r => r.x);
   const result = p.draft ? `<div class="sheet empty">${DRAFT}</div>` : p.result
     ? `<a class="full" href="${base}${p.sizes.at(-1).f}" aria-label="Open the full size image. ${esc(p.result_alt)}">${img(p, base, '(max-width:1200px) 88vw, 640px', true)}</a>`
-    : `<div class="sheet"><div class="res" id="res">${md.parse(p.resultText)}</div></div><button type="button" class="more" id="more" aria-expanded="false" aria-controls="res" hidden>Show the full result</button>`;
+    : `${p.preview ? '<div class="seg" role="group" aria-label="Show the result as"><button type="button" data-show="pv" aria-pressed="true">Preview</button><button type="button" data-show="ans" aria-pressed="false">Full answer</button></div>' : ''}<div class="sheet"><div id="res">${p.preview ? `<div class="pv" id="pv">${p.preview}</div>` : ''}<div class="res" id="ans"${p.preview ? ' hidden' : ''}>${md.parse(p.resultText)}</div></div></div>${p.preview ? '<p class="said" id="said">Drawn from the full answer, in its own words.</p>' : ''}<button type="button" class="more" id="more" aria-expanded="false" aria-controls="res" hidden>Show all of it</button>`;
   const marked = esc(p.prompt).replace(BLANK, (m, n) => `<mark data-b="${n}">${n}</mark>`);
   const tested = [['Tool', p.tool], ['Model', p.model], ['Date', p.tested && nice(p.tested)], ...p.blankNames.map(b => [cap(b), p.blanks[b]])].filter(x => x[1]);
   write(`p/${p.slug}/index.html`, page({

@@ -13,6 +13,8 @@ One prompt is one file in the `prompts` folder. You never touch the site code.
    - **Text:** paste it under `## Result`, exactly as the AI wrote it. Leave `result` and `result_alt` empty.
 6. Look at it, then publish it.
 
+**Preview (optional, text results only):** the card and the prompt page can show the answer drawn as the thing it describes. Put it in `previews/` with the same name as the prompt, `write-a-tooltip.html`, and copy the closest one there as a start. Use only words from the answer or its blanks. Without this file the text is shown.
+
 | Detail | What to write |
 |---|---|
 | `title` | Short, starts with a verb: Write a tooltip |

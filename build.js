@@ -133,7 +133,7 @@ const frame = (base, here) => {
 <div class="shell"><div class="scrim" data-scrim></div><aside class="side" id="side" aria-label="Prompts"><nav aria-label="All prompts"><ul class="first"><li><a href="${base}" data-view=""${cur(here === 'home')}><span>All prompts</span><span class="n">${list.length}</span></a></li><li><a href="${base}?saved=1" data-view="saved"><span>Saved</span><span class="n" data-saved-n></span></a></li></ul>
 ${cats.map(c => { const of = list.filter(p => p.category === c); return `<details open><summary>${esc(c)}<span class="n">${of.length}</span></summary><ul>${of.map(row).join('')}</ul></details>`; }).join('\n')}</nav>
 <div class="kit"><b>Real results</b><p>Every prompt here was run first. You see what it gave.</p><a href="https://gallery.ganeshuxcraft.in/">Need the UI too? UI Gallery</a></div>
-<div class="out"><a href="https://ganeshuxcraft.in/">${ICON.back}<span>Portfolio</span></a><a class="narrow" href="https://github.com/ganeshkumarB/prompt-gallery" rel="noopener">Source</a></div></aside><script>${KEEP}</script>
+<div class="out"><a href="https://ganeshuxcraft.in/portfolio.html">${ICON.back}<span>Portfolio</span></a><a class="narrow" href="https://github.com/ganeshkumarB/prompt-gallery" rel="noopener">Source</a></div></aside><script>${KEEP}</script>
 <div class="shell__main">`;
 };
 
@@ -151,7 +151,7 @@ ${DRAFTS || robots ? '<meta name="robots" content="noindex">' : ''}${canon ? `<l
 <link rel="stylesheet" href="${base}assets/style.css?${hash(css)}"></head>
 <body data-base="${base}"><a class="skip" href="#main">Skip to content</a>
 ${frame(base, here)}${body}
-<footer class="foot">Made by <a href="https://ganeshuxcraft.in/">Ganesh</a>. Each prompt’s page says which tool and model gave its result.</footer></div></div>
+<footer class="foot">Made by <a href="https://ganeshuxcraft.in/portfolio.html">Ganesh</a>. Each prompt’s page says which tool and model gave its result.</footer></div></div>
 <div id="live" class="sr" role="status"></div><div id="note" aria-hidden="true"></div>
 <script src="${base}assets/app.js?${hash(js)}" defer></script>${analytics}</body></html>`;
 

@@ -146,7 +146,7 @@ ${DRAFTS || robots ? '<meta name="robots" content="noindex">' : ''}${canon ? `<l
 <meta property="og:image" content="${URL_}/${og}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
 <script>${THEME}</script>
-<script src="${base}assets/gate/gate.js?1" data-world="4"></script>
+<script src="${base}assets/gate/gate.js?2" data-world="4"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
 <link rel="preload" href="${base}assets/fonts/space-grotesk-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>

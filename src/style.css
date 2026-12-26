@@ -273,3 +273,5 @@ dl{margin-top:16px}dl>div{display:grid;grid-template-columns:minmax(96px,.3fr) 1
 /* preview or the full answer */
 .seg{display:flex;gap:2px;justify-self:start;padding:3px;border-radius:12px;background:var(--panel)}.seg button{height:36px;padding:0 14px;border-radius:9px;color:var(--mut);font-size:14px;font-weight:500}.seg button:hover{color:var(--ink)}.seg button[aria-pressed=true]{background:var(--tint);color:var(--acc);font-weight:600}
 .said{justify-self:start;padding:0 4px;color:var(--mut);font-size:13px}
+
+.tools .worlds{display:none;align-items:center;gap:6px;height:36px;margin-right:4px;padding:0 10px 0 4px;border-radius:8px;color:var(--ink);font-size:14px;font-weight:500;white-space:nowrap;text-decoration:none}.tools .worlds img{width:32px;height:32px}.tools .worlds:hover{background:var(--panel2)}@media(min-width:1024px){.tools .worlds{display:flex}}

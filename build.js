@@ -62,6 +62,7 @@ const ICON = {
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
 fs.cpSync(path.join(ROOT, 'src/fonts'), path.join(OUT, 'assets/fonts'), { recursive: true });
+fs.cpSync(path.join(ROOT, 'src/gate'), path.join(OUT, 'assets/gate'), { recursive: true });
 fs.cpSync(path.join(ROOT, 'src/clay'), path.join(OUT, 'assets/clay'), { recursive: true });
 const css = fs.readFileSync(path.join(ROOT, 'src/style.css'), 'utf8'), js = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
 write('assets/style.css', css); write('assets/app.js', js);
@@ -128,12 +129,12 @@ const frame = (base, here) => {
 <nav class="tb" aria-label="Site"><ul><li><a href="${base}" data-view=""${cur(here === 'home')}>${ICON.grid}Prompts</a></li><li><a href="${base}?saved=1" data-view="saved">${ICON.save}Saved<span class="n" data-saved-n></span></a></li></ul></nav>
 <form class="find" role="search" action="${base}"><label class="sr" for="q">Search prompts</label>${ICON.search}<input id="q" name="q" type="search" placeholder="Search prompts" autocomplete="off" enterkeyhint="search"><kbd aria-hidden="true">/</kbd><button type="button" aria-label="Close search" data-find-close>${ICON.shut.replace(' class="shut"', '')}</button></form>
 <button class="ib find-open" type="button" aria-label="Search prompts" data-find>${ICON.search}</button>
-<div class="tools"><button class="ib" type="button" aria-label="Switch to dark theme" title="Theme" data-theme-toggle>${ICON.sun}${ICON.moon}</button><a class="ib wide" href="https://github.com/ganeshkumarB/prompt-gallery" rel="noopener" aria-label="Source on GitHub" title="Source on GitHub">${ICON.code}</a>
+<div class="tools"><a class="worlds" href="https://ganeshuxcraft.in/?w=4"><img src="${base}assets/clay/worlds.webp" width="104" height="104" alt="">All worlds</a><button class="ib" type="button" aria-label="Switch to dark theme" title="Theme" data-theme-toggle>${ICON.sun}${ICON.moon}</button><a class="ib wide" href="https://github.com/ganeshkumarB/prompt-gallery" rel="noopener" aria-label="Source on GitHub" title="Source on GitHub">${ICON.code}</a>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side" data-menu>${ICON.menu}${ICON.shut}<span>Menu</span></button></div></header>
 <div class="shell"><div class="scrim" data-scrim></div><aside class="side" id="side" aria-label="Prompts"><nav aria-label="All prompts"><ul class="first"><li><a href="${base}" data-view=""${cur(here === 'home')}><span>All prompts</span><span class="n">${list.length}</span></a></li><li><a href="${base}?saved=1" data-view="saved"><span>Saved</span><span class="n" data-saved-n></span></a></li></ul>
 ${cats.map(c => { const of = list.filter(p => p.category === c); return `<details open><summary>${esc(c)}<span class="n">${of.length}</span></summary><ul>${of.map(row).join('')}</ul></details>`; }).join('\n')}</nav>
-<div class="kit"><b>Real results</b><p>Every prompt here was run first. You see what it gave.</p><a href="https://gallery.ganeshuxcraft.in/">Need the UI too? UI Gallery</a></div>
-<div class="out"><a href="https://ganeshuxcraft.in/portfolio.html">${ICON.back}<span>Portfolio</span></a><a class="narrow" href="https://github.com/ganeshkumarB/prompt-gallery" rel="noopener">Source</a></div></aside><script>${KEEP}</script>
+<div class="kit"><b>Real results</b><p>Every prompt here was run first. You see what it gave.</p><a href="https://gallery.ganeshuxcraft.in/">Need the UI too? Kalai Kit</a></div>
+<div class="out"><a href="https://ganeshuxcraft.in/?w=4">${ICON.back}<span>All worlds</span></a><a href="https://ganeshuxcraft.in/portfolio.html">Portfolio</a><a class="narrow" href="https://github.com/ganeshkumarB/prompt-gallery" rel="noopener">Source</a></div></aside><script>${KEEP}</script>
 <div class="shell__main">`;
 };
 
@@ -145,6 +146,7 @@ ${DRAFTS || robots ? '<meta name="robots" content="noindex">' : ''}${canon ? `<l
 <meta property="og:image" content="${URL_}/${og}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" href="${base}assets/icon.svg" type="image/svg+xml">
 <script>${THEME}</script>
+<script src="${base}assets/gate/gate.js?1" data-world="4"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
 <link rel="preload" href="${base}assets/fonts/space-grotesk-300-700-latin.woff2" as="font" type="font/woff2" crossorigin>
